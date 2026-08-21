@@ -1,0 +1,48 @@
+{
+  "name": "bulk-seo-meta-editor-mcp",
+  "version": "1.7.0",
+  "description": "MCP server for Bulk SEO Meta Editor for AI Agents — lets Claude Code / Claude Desktop bulk-update Yoast or Rank Math SEO meta tags on WordPress sites, including taxonomy term archives (categories, tags, custom taxonomies), CPT archive pages, and global SEO scopes (author/date/search/404/home).",
+  "type": "module",
+  "bin": {
+    "bulk-seo-meta-editor-mcp": "index.js"
+  },
+  "main": "index.js",
+  "files": [
+    "index.js",
+    "README.md"
+  ],
+  "scripts": {
+    "start": "node index.js"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "wordpress",
+    "yoast",
+    "rank-math",
+    "seo",
+    "claude",
+    "claude-code",
+    "ai-agent",
+    "meta-tags",
+    "bulk-update"
+  ],
+  "author": "Puneet Singh <puneetindersingh@gmail.com> (https://github.com/puneetindersingh)",
+  "license": "GPL-2.0-or-later",
+  "homepage": "https://github.com/puneetindersingh/bulk-seo-meta-editor-for-ai-agents",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/puneetindersingh/bulk-seo-meta-editor-for-ai-agents.git",
+    "directory": "mcp-server"
+  },
+  "bugs": {
+    "url": "https://github.com/puneetindersingh/bulk-seo-meta-editor-for-ai-agents/issues"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "zod": "^3.23.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
