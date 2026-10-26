@@ -70,20 +70,32 @@
 		};
 	}
 
+	// Campaign and click ids added to a link, never part of the page's own address.
+	var TRACKING = /^(utm_\w*|gclid|gbraid|wbraid|dclid|fbclid|msclkid|yclid|ttclid|twclid|igshid|li_fat_id|mc_cid|mc_eid|_ga|_gl|_hsenc|_hsmi|mkt_tok|trk|trkCampaign|trkInfo)$/i;
+	// The other parameters, encoded again so a value holding & or = cannot pass for two parameters.
+	// Sorted by name only (a stable sort), so a repeated name keeps its order.
+	function query(u) {
+		var keep = [];
+		u.searchParams.forEach(function (v, k) { if (!TRACKING.test(k)) { keep.push([encodeURIComponent(k), encodeURIComponent(v)]); } });
+		keep.sort(function (p, q) { return p[0] < q[0] ? -1 : (p[0] > q[0] ? 1 : 0); });
+		return keep.map(function (p) { return p[0] + '=' + p[1]; }).join('&');
+	}
 	function sameUrl(a, b) {
 		try {
 			var x = new URL(a), y = new URL(b);
-			return x.host === y.host && x.pathname.replace(/\/$/, '') === y.pathname.replace(/\/$/, '') && x.search === y.search;
+			return x.protocol === y.protocol && x.host === y.host && x.pathname.replace(/\/$/, '') === y.pathname.replace(/\/$/, '') && query(x) === query(y);
 		} catch (e) { return false; }
 	}
 
 	function judge(p) {
 		var rows = [];
 		var tw = px(p.title, '20px Arial');
-		rows.push(['Title', p.title || '(none)', !p.title ? 'fail' : (tw > 580 || p.title.length < 30 ? 'warn' : 'pass'),
+		// A short title is not a fault (a brand name on a home page), so it is a note, not a warning.
+		rows.push(['Title', p.title || '(none)', !p.title ? 'fail' : (tw > 580 ? 'warn' : (p.title.length < 30 ? 'note' : 'pass')),
 			!p.title ? 'Every page needs a title.' : p.title.length + ' characters, ' + Math.round(tw) + ' of 580 px' + (tw > 580 ? '. The end will be cut in results.' : (p.title.length < 30 ? '. Short; room for more of what the page offers.' : ''))]);
 		var dw = px(p.desc, '14px Arial');
-		rows.push(['Description', p.desc || '(none)', !p.desc || dw > 920 || p.desc.length < 70 ? 'warn' : 'pass',
+		// A short description is a note: it may say all the page needs to.
+		rows.push(['Description', p.desc || '(none)', !p.desc || dw > 920 ? 'warn' : (p.desc.length < 70 ? 'note' : 'pass'),
 			!p.desc ? 'Search engines will pick text from the page.' : p.desc.length + ' characters' + (dw > 920 ? '. The end will be cut.' : (p.desc.length < 70 ? '. Under 70 characters says little.' : ''))]);
 		var noindex = /noindex/i.test(p.robots) || /noindex/i.test(p.headerRobots);
 		rows.push(['Indexing', noindex ? 'noindex' : 'index', noindex ? 'fail' : 'pass',
@@ -94,8 +106,9 @@
 		}
 		rows.push(['H1', p.h1s.length ? p.h1s[0] : '(none)', p.h1s.length === 1 ? 'pass' : (p.h1s.length ? 'warn' : 'fail'),
 			p.h1s.length === 1 ? 'One main heading.' : (p.h1s.length ? p.h1s.length + ' H1 headings; one is clearer.' : 'No H1 heading on the page.')]);
-		rows.push(['Social', p.ogTitle || '(no og:title)', p.ogTitle && p.ogImage ? 'pass' : 'warn',
-			p.ogImage ? 'Share image set.' : 'No share image: shared links will show without a picture.']);
+		// Without og:title, shared links use the page title, so only a missing image is worth a look.
+		rows.push(['Social', p.ogTitle || '(no og:title)', p.ogImage ? 'pass' : 'warn',
+			p.ogImage ? 'Share image set.' + (p.ogTitle ? '' : ' Shared links use the page title.') : 'No share image: shared links will show without a picture.']);
 		rows.push(['Images', p.images + ' on the page', p.noAlt ? 'warn' : 'pass',
 			p.noAlt ? p.noAlt + ' without an alt attribute.' : 'Every image has an alt attribute.']);
 		rows.push(['Links', p.internal + ' internal, ' + p.external + ' outbound', p.internal ? 'pass' : 'warn',
@@ -127,6 +140,8 @@
 		VideoObject: { req: ['name', 'thumbnailUrl', 'uploadDate'] },
 		JobPosting: { req: ['title', 'description', 'datePosted', 'hiringOrganization'] }
 	};
+	// Checks that ask for offers or prices: applied on WooCommerce product pages only.
+	var COMMERCE = { Offer: true };
 	var LOCAL = /^(LocalBusiness|Restaurant|Dentist|Store|AutoRepair|HomeAndConstructionBusiness|ProfessionalService|LegalService|MedicalBusiness|HealthAndBeautyBusiness|FoodEstablishment|LodgingBusiness|Plumber|Electrician|RoofingContractor|HVACBusiness|RealEstateAgent|AccountingService|FinancialService)$/;
 	// JSON from a page can hold an object where text belongs ({"toString": 1} cannot even be
 	// turned into a string), so only strings and numbers are ever read as text.
@@ -172,6 +187,16 @@
 				if (!rule) { return; }
 				var name = str(o.node.name) || str(o.node.headline);
 				var label = t + (name ? ' "' + name.slice(0, 40) + '"' : '');
+				// Offers and prices are only asked for where a WooCommerce product is sold. A service page
+				// (an OfferCatalog of services, say) is never told to add a price nobody has set. A Product
+				// elsewhere still needs its name, but is not asked for offers, reviews or ratings.
+				if (COMMERCE.hasOwnProperty(t) && !cfg.commerce) { return; }
+				if (t === 'Product' && !cfg.commerce) {
+					issues.push(['note', label + ' on a page that is not a WooCommerce product', 'Offers and prices are not checked here. For a service, Service fits better than Product.']);
+					rule = { req: rule.req };
+				}
+				// A logo matters for the site's own business, not for an organizer or sponsor nested in another node.
+				if (t === 'Organization' && !o.top) { return; }
 				(rule.req || []).forEach(function (k) {
 					if (!has(o.node, k)) { issues.push(['fail', label + ': ' + k + ' is missing', 'Required for this type to show as a rich result.']); }
 				});
@@ -185,14 +210,16 @@
 		});
 		var orgs = {}, sites = {};
 		nodes.forEach(function (o) {
-			if (types(o.node).indexOf('Organization') !== -1) { orgs[str(o.node['@id']) || ('block' + o.block.index)] = true; }
+			// Counted: Organizations with an @id, and top-level ones without (a second source describing
+			// the business). A nested one without an @id is an organizer, author or sponsor.
+			if (types(o.node).indexOf('Organization') !== -1 && (str(o.node['@id']) || o.top)) { orgs[str(o.node['@id']) ? 'id:' + str(o.node['@id']) : 'block' + o.block.index] = true; }
 			if (types(o.node).indexOf('WebSite') !== -1) { sites[o.block.index] = true; }
 		});
 		if (Object.keys(orgs).length > 1) { issues.push(['warn', Object.keys(orgs).length + ' different Organization nodes', 'Two sources describe the business; search engines may not know which to trust.']); }
 		if (Object.keys(sites).length > 1) { issues.push(['warn', 'WebSite described in ' + Object.keys(sites).length + ' blocks', 'Usually two plugins printing schema side by side.']); }
 		var dangling = refs.filter(function (r, i, a) { return r && !ids[r] && a.indexOf(r) === i; });
 		if (dangling.length) { issues.push(['note', dangling.length + ' link' + (dangling.length === 1 ? '' : 's') + ' to an @id not on this page', dangling.slice(0, 3).join(', ')]); }
-		if (!blocks.length) { issues.push(['warn', 'No structured data', 'Search engines get no machine-readable description of this page.']); }
+		if (!blocks.length) { issues.push(['note', 'No structured data', 'Search engines get no machine-readable description of this page.']); }
 		return { blocks: blocks, nodes: nodes, issues: issues };
 	}
 
@@ -477,7 +504,7 @@
 				h('a', { href: 'https://validator.schema.org/#url=' + url, target: '_blank', rel: 'noopener', text: 'Schema validator' })]));
 			var v = cfg.values;
 			if (cfg.target.kind !== 'view' && v.can_schema) {
-				var ta = h('textarea', { 'class': 'code', id: 'lv-schema', spellcheck: 'false', placeholder: '{\n  "@type": "FAQPage",\n  "mainEntity": [ ... ]\n}' });
+				var ta = h('textarea', { 'class': 'code', id: 'lv-schema', spellcheck: 'false', placeholder: '{\n  "@type": "Service",\n  "name": "...",\n  "provider": { "@id": "..." }\n}' });
 				ta.value = v.schema || '';
 				var mode = h('select', { id: 'lv-mode' }, [h('option', { value: 'add', text: 'Add to the page\u2019s schema' }), h('option', { value: 'replace', text: 'Replace the page\u2019s schema' })]);
 				mode.value = v.schema_mode || 'add';
