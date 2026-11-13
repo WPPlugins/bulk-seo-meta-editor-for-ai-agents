@@ -3,7 +3,7 @@ Contributors: puneetindersingh
 Tags: mcp, claude, chatgpt, elementor, yoast
 Requires at least: 5.7
 Tested up to: 7.1
-Stable tag: 2.5.0
+Stable tag: 2.6.1
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -11,8 +11,6 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Connect Claude, ChatGPT and MCP agents to WordPress. Bulk edit SEO meta, schema, redirects and Elementor page copy over the REST API. With undo.
 
 == Description ==
-
-**In testing: version 2.6 adds one-click sign-in for claude.ai, the Claude desktop app and ChatGPT** (no key to copy). It is not installed by updates yet. Testers on a staging site are welcome: see "How can I help test one-click sign-in" in the FAQ.
 
 Bulk AI CLI Connector connects AI agents and command-line tools to a WordPress site. Claude, Claude Code, ChatGPT, an MCP client or a plain script can read and rewrite SEO titles, meta descriptions, JSON-LD schema, redirects, image alt text and the visible copy of a page, in bulk, over an authenticated REST API. Every page content edit is backed up first and can be undone.
 
@@ -24,7 +22,7 @@ New in 2.3: an SEO item in the admin bar on every page you can edit. It opens a 
 
 = What you can do with it =
 
-* **Connect Claude or ChatGPT to WordPress**: The plugin is its own MCP server: Claude Code, Cursor, VS Code and other MCP clients add one address and a key, with nothing to install on the computer. Agents that do not speak MCP call the REST routes directly. Anything else that can send an authenticated HTTP request works the same way, including n8n, Zapier and Make.
+* **Connect Claude or ChatGPT to WordPress**: The plugin is its own MCP server. claude.ai, the Claude desktop app and ChatGPT add it as a custom connector with one address and an Allow click on your site. Claude Code, Cursor, VS Code and other MCP clients add the same address with a key. Nothing to install on the computer. Agents that do not speak MCP call the REST routes directly. Anything else that can send an authenticated HTTP request works the same way, including n8n, Zapier and Make.
 * **Bulk edit Yoast SEO and Rank Math meta**: SEO titles, meta descriptions, focus keywords, canonical URLs, robots directives, Open Graph and Twitter fields on up to 100 posts, pages, products or term archives in one call. Works on the free editions.
 * **Edit Elementor and Beaver Builder pages with an AI agent**: read the headings, paragraphs, button labels and list items of a page as a list, change only the ones you name, and leave the layout exactly as it was. SiteOrigin Page Builder, Advanced Custom Fields text fields, Gutenberg, the classic editor, Divi and WPBakery pages are covered too.
 * **Add JSON-LD schema**: FAQPage, HowTo, Service or any other type, per post or per category, merged into the Yoast or Rank Math schema graph.
@@ -120,9 +118,12 @@ Plus robots, OG/Twitter description fields, and Rank Math primary-taxonomy keys.
 
 = MCP server built in =
 
-The plugin answers MCP requests itself at `/wp-json/seo-meta-bridge/v1/mcp` (Streamable HTTP). Make a key on **Settings > AI CLI Connector** and copy the ready setup for Claude Code, for Cursor and VS Code, or a message for any other AI tool. Nothing to install on your computer.
+The plugin answers MCP requests itself at `/wp-json/seo-meta-bridge/v1/mcp` (Streamable HTTP). Nothing to install on your computer.
 
-It has 15 tools: site status, SEO export and bulk update, stored schema, image alt text, read and edit page content, find and replace, content backups and undo, page copies, redirects and sitemap rebuilds. Each tool runs one of the plugin's own REST routes with the same permission checks, so a key limited to this plugin stays limited. claude.ai and the ChatGPT app add remote servers through a sign-in screen that this version does not offer yet.
+* **claude.ai, the Claude desktop app, ChatGPT:** add a custom connector with that address. The app opens a page on your site; sign in as an administrator and click Allow. This is OAuth 2.1 with PKCE, and the site must be public and on HTTPS.
+* **Claude Code, Cursor, VS Code and others:** make a key on **Settings > AI CLI Connector** and copy the ready setup, or a message for any other AI tool.
+
+It has 15 tools: site status, SEO export and bulk update, stored schema, image alt text, read and edit page content, find and replace, content backups and undo, page copies, redirects and sitemap rebuilds. Each tool runs one of the plugin's own REST routes with the same permission checks, so a key limited to this plugin stays limited. A one-click connection works on the MCP server only, never on other REST routes, and is listed under Connected apps with a Disconnect button.
 
 The older Node.js MCP server (`bulk-seo-meta-editor-mcp` on npm) still works for Claude Desktop.
 
@@ -151,13 +152,13 @@ MCP clients (Claude Code, Cursor, VS Code): use the setup the settings screen gi
 
 == Frequently Asked Questions ==
 
-= How can I help test one-click sign-in for claude.ai and ChatGPT? =
+= How do I connect claude.ai or ChatGPT without a key? =
 
-Version 2.6 adds it and is in testing; WordPress.org keeps installing 2.5.0 until testing is done. Please use a staging or test site that is public and on HTTPS. Download the Development Version from the Advanced page of this plugin (or the pre-release on GitHub), upload it over the current version, open **Settings > AI CLI Connector**, copy the address from the "no key needed" box, add it as a custom connector in Claude or ChatGPT, and click Allow on the page your site opens. Report what worked and what did not in the GitHub issues (the GitHub page is the Plugin URI). Please report a security problem privately through "Report a vulnerability" on GitHub, never in a public issue.
+Open **Settings > AI CLI Connector**, copy the address from the "no key needed" box, and add it as a custom connector in Claude or ChatGPT. Your AI app opens a page on your site: sign in as an administrator and click Allow. The site must be public and on HTTPS. Connected apps are listed on the same screen with a Disconnect button, and one-click sign-in can be switched off there. Please report a security problem privately through "Report a vulnerability" on the plugin's GitHub page (the Plugin URI), never in a public forum post.
 
 = How do I connect Claude or ChatGPT to WordPress? =
 
-Install and activate the plugin, then open **Settings > AI CLI Connector** (or click **Settings** under the plugin's name on the Plugins screen), make a key and copy the setup for your agent. An Application Password under **Users > Your Profile** works too where the host allows it. Claude Code, Cursor and VS Code connect to the plugin's built-in MCP server with the setup the screen gives you. Other agents call the REST routes under `/wp-json/seo-meta-bridge/v1/` directly. ChatGPT and other tools work wherever they can send an authenticated HTTPS request. Start with `GET /status`, which reports the active SEO plugin and the fields available.
+Install and activate the plugin, then open **Settings > AI CLI Connector** (or click **Settings** under the plugin's name on the Plugins screen), and either copy the MCP address into claude.ai or ChatGPT as a custom connector, or make a key and copy the setup for your agent. An Application Password under **Users > Your Profile** works too where the host allows it. Claude Code, Cursor and VS Code connect to the plugin's built-in MCP server with the setup the screen gives you. Other agents call the REST routes under `/wp-json/seo-meta-bridge/v1/` directly. ChatGPT and other tools work wherever they can send an authenticated HTTPS request. Start with `GET /status`, which reports the active SEO plugin and the fields available.
 
 = Is this an MCP server for WordPress? =
 
@@ -283,6 +284,18 @@ No. Only meta keys belonging to the active SEO plugin (Yoast or Rank Math) are a
 
 == Changelog ==
 
+= 2.6.1 =
+* One-click sign-in keeps working when an AI app refreshes several times at once after its hourly token expiry, or retries after a lost answer: within 30 seconds they all get the same answer.
+* Demoting an administrator ends their connected apps; reusing a sign-in code ends the connection it made; a failed save asks the app to try again instead of handing out tokens that never work.
+* The approval page says when the site already holds the most connected apps, and when the site needs HTTPS. Error pages answer with status 400.
+* Stricter localhost return addresses, connections survive a permalink change, old end markers are cleared after a month, and uninstall removes every sign-in leftover.
+
+= 2.6.0 =
+* **One-click sign-in for claude.ai, the Claude desktop app and ChatGPT.** Add the MCP address as a custom connector, click Allow on your site, done. No key to copy.
+* OAuth 2.1: authorization code with PKCE (S256), dynamic client registration, discovery documents, rotating refresh tokens. Only administrators approve, in their browser, and only Claude, ChatGPT, Cursor and apps on the same computer can ask. A password change ends that account's connections.
+* A connection works on the MCP server only. Settings > AI CLI Connector lists connected apps with a Disconnect button and can switch the feature off.
+* `/status` reports `supports_oauth`.
+
 = 2.5.0 =
 * **MCP server built in.** The plugin answers MCP requests at `/wp-json/seo-meta-bridge/v1/mcp`, so Claude Code, Cursor, VS Code and other MCP clients connect with one address and a key, with nothing to install. 15 tools, each running one of the plugin's own routes with the same permission checks.
 * API keys are also accepted as `Authorization: Bearer`, the form MCP clients send.
@@ -367,6 +380,12 @@ No. Only meta keys belonging to the active SEO plugin (Yoast or Rank Math) are a
 * Earlier releases: Yoast and Rank Math field mapping, bulk and CSV routes, term and archive SEO, image alt text, custom schema, post titles and sitemap flushing. Full notes are in the GitHub repository's release history.
 
 == Upgrade Notice ==
+
+= 2.6.1 =
+One-click sign-in no longer drops a connection when an AI app refreshes several times at once.
+
+= 2.6.0 =
+claude.ai, the Claude desktop app and ChatGPT can now connect with one click: add the MCP address as a custom connector and click Allow. Keys keep working.
 
 = 2.5.0 =
 The plugin is now an MCP server itself: Claude Code, Cursor and VS Code connect with one address and a key. Existing keys keep working.
